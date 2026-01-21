@@ -1,0 +1,23 @@
+[
+  {
+    "ticker": "V",
+    "notes": "",
+    "target_price": null,
+    "added_date": "2026-01-20T22:54:13.727873",
+    "alerts_enabled": true
+  },
+  {
+    "ticker": "NFLX",
+    "notes": "",
+    "target_price": null,
+    "added_date": "2026-01-21T10:38:30.667053",
+    "alerts_enabled": true
+  },
+  {
+    "ticker": "AAPL",
+    "notes": "",
+    "target_price": null,
+    "added_date": "2026-01-21T14:42:17.282937",
+    "alerts_enabled": true
+  }
+]

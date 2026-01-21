@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallstreet Trading Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header - Compact -->
+        <header class="header">
+            <div class="header-left">
+                <h1>🟦 Wallstreet Dashboard</h1>
+                <p class="subtitle">Asistencia IA para trading argentino</p>
+            </div>
+            <div class="header-right">
+                <div class="mep-indicator">
+                    <span class="label">MEP</span>
+                    <span class="value" id="mep-price">$0.00</span>
+                </div>
+                <div class="refresh-btn" onclick="app.refreshAll()" title="Actualizar datos">
+                    🔔
+                </div>
+                <div class="notification-btn" id="notification-toggle" onclick="app.toggleNotifications()"
+                    title="Activar/Desactivar notificaciones del sistema">
+                    🔕
+                </div>
+            </div>
+        </header>
+
+        <!-- Summary Cards - Compact -->
+        <section class="summary-section">
+            <div class="summary-card">
+                <div class="card-header">
+                    <span class="icon">💰</span>
+                    <span class="title">Capital Total</span>
+                </div>
+                <div class="card-value" id="total-value">$0.00</div>
+                <div class="card-detail" id="total-invested">Invertido: $0.00</div>
+            </div>
+            <div class="summary-card">
+                <div class="card-header">
+                    <span class="icon">📈</span>
+                    <span class="title">P&L Total</span>
+                </div>
+                <div class="card-value pnl" id="total-pnl">$0.00</div>
+                <div class="card-detail" id="total-pnl-percent">0.00%</div>
+            </div>
+            <div class="summary-card">
+                <div class="card-header">
+                    <span class="icon">🇺🇸</span>
+                    <span class="title">vs MEP</span>
+                </div>
+                <div class="card-value" id="vs-mep-value">$0.00</div>
+                <div class="card-detail" id="vs-mep-percent">0.00% vs dolarizar</div>
+            </div>
+            <div class="summary-card">
+                <div class="card-header">
+                    <span class="icon">⚠️</span>
+                    <span class="title">Alertas</span>
+                </div>
+                <div class="card-value" id="alerts-count">0</div>
+                <div class="card-detail">activas</div>
+            </div>
+        </section>
+
+
+        <!-- Main Content - Two column layout with focus on action panel -->
+        <main class="main-content">
+            <!-- Left Column - Monitoring (Secondary) -->
+            <div class="left-column">
+                <!-- Positions Card -->
+                <div class="card positions-card">
+                    <div class="card-header-bar">
+                        <h2>Posiciones Abiertas</h2>
+                        <button class="btn-primary" onclick="app.openNewOperationModal()">+ Nueva Operación</button>
+                    </div>
+                    <div class="positions-list" id="positions-list">
+                        <div class="empty-state">
+                            <span class="icon">📂</span>
+                            <p>No hay posiciones abiertas</p>
+                            <p class="subtitle">Agregá una operación para comenzar</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operations History -->
+                <div class="card">
+                    <div class="card-header-bar">
+                        <h2>Historial de Operaciones</h2>
+                        <select id="operations-filter" onchange="app.filterOperations(this.value)">
+                            <option value="all">Todas</option>
+                            <option value="BUY">Solo compras</option>
+                            <option value="SELL">Solo ventas</option>
+                        </select>
+                    </div>
+                    <div class="operations-list" id="operations-list">
+                        <div class="empty-state">
+                            <p class="subtitle">Sin operaciones registradas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Action Center (Primary) -->
+            <div class="right-column">
+                <!-- Alerts Panel -->
+                <div class="card alerts-card">
+                    <div class="card-header-bar">
+                        <h2>🚨 Alertas</h2>
+                        <button class="btn-text" onclick="app.clearAlerts()">Limpiar</button>
+                    </div>
+                    <div class="alerts-list" id="alerts-list">
+                        <div class="empty-state">
+                            <p class="subtitle">Sin alertas activas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Watchlist Panel -->
+                <div class="card watchlist-card">
+                    <div class="card-header-bar">
+                        <h2>👁️ Watchlist</h2>
+                        <button class="btn-text" onclick="app.toggleAddWatchlist()">+ Agregar</button>
+                    </div>
+                    <div id="watchlist-add-form" class="watchlist-add-form" style="display: none;">
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="watchlist-ticker-input" placeholder="Buscá: AAPL, VISA, GGAL..."
+                                oninput="app.searchInstruments(this.value)" onkeydown="app.handleAutocompleteKey(event)"
+                                autocomplete="off">
+                            <!-- Dropdown moved to body for proper fixed positioning -->
+                        </div>
+                        <button class="btn-small primary" onclick="app.addToWatchlist()">Agregar</button>
+                    </div>
+                    <div id="watchlist-list" class="watchlist-list">
+                        <!-- Watchlist items will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Opportunities Panel (Primary Focus) -->
+                <div class="card opportunities-card">
+                    <div class="card-header-bar">
+                        <h2>💡 Oportunidades <span id="opportunities-loading"
+                                style="font-size: 0.8rem; color: var(--text-muted);"></span></h2>
+                        <button class="btn-secondary" onclick="app.loadOpportunities()">🔄 Actualizar</button>
+                    </div>
+                    <div class="opportunities-list" id="opportunities-list">
+                        <div class="empty-state">
+                            <span class="icon">🔍</span>
+                            <p>Sin oportunidades detectadas</p>
+                            <p class="subtitle">El sistema analiza tu cartera automáticamente</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Chat Panel -->
+                <div class="card ai-card">
+                    <div class="card-header-bar">
+                        <h2>🤖 Asistente IA</h2>
+                    </div>
+                    <div class="ai-chat" id="ai-chat">
+                        <div class="ai-message ai">
+                            Hola! Soy tu asistente de trading. Preguntame sobre tu cartera, análisis de mercado o
+                            recomendaciones de inversión.
+                        </div>
+                    </div>
+                    <div class="ai-input-area">
+                        <input type="text" id="ai-input" placeholder="Preguntá sobre tu cartera..."
+                            onkeypress="if(event.key==='Enter') app.sendAIMessage()">
+                        <button onclick="app.sendAIMessage()">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Operation Modal -->
+    <div class="modal" id="operation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nueva Operación</h3>
+                <span class="modal-close" onclick="app.closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ticker / Nombre</label>
+                    <input type="text" id="op-instrument" placeholder="Ej: AAPL, GGAL, AL30"
+                        oninput="app.searchInstruments(this.value)" onkeydown="app.handleAutocompleteKey(event)">
+                </div>
+
+                <input type="hidden" id="op-date">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tipo</label>
+                        <select id="op-type">
+                            <option value="CEDEAR">CEDEAR</option>
+                            <option value="ACCION">Acción Local</option>
+                            <option value="BONO">Bono</option>
+                            <option value="LECAP">LECAP</option>
+                            <option value="ON">Obligación Negociable</option>
+                            <option value="FCI">FCI</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Operación</label>
+                        <select id="op-operation">
+                            <option value="BUY">Compra</option>
+                            <option value="SELL">Venta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cantidad</label>
+                        <input type="number" id="op-quantity" placeholder="0" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Precio</label>
+                        <input type="number" id="op-price" placeholder="0.00" step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Comisión</label>
+                    <input type="number" id="op-commission" placeholder="0.00" step="0.01" value="0">
+                </div>
+
+                <div class="total-preview">
+                    Total: <strong id="op-total">$0.00</strong>
+                </div>
+
+                <div id="ai-analysis-box" class="ai-analysis-result" style="display: none;">
+                    <!-- AI analysis will appear here -->
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="app.analyzeBeforeOperation()">🤖 Analizar con IA</button>
+                    <button class="btn-primary" onclick="app.submitOperation()">Confirmar Operación</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Autocomplete Dropdown (at body level for proper fixed positioning) -->
+    <div id="autocomplete-dropdown" class="autocomplete-dropdown"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
