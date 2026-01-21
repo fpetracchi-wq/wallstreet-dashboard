@@ -1,3 +1,11 @@
+> ⚠️ **Estado del Proyecto**
+>
+> Este proyecto se encuentra en **fase experimental / laboratorio**.
+> Varias funcionalidades (operaciones, ejecución, datos de mercado)
+> funcionan actualmente en modo **simulado (paper / design)**.
+>
+> No opera con dinero real.
+
 # 📊 Wallstreet Trading Dashboard
 
 Sistema de análisis y seguimiento de operaciones bursátiles argentinas con asistencia de IA.
@@ -242,3 +250,61 @@ Uso personal. Desarrollado como herramienta de aprendizaje para trading argentin
 ---
 
 **Disclaimer**: Este software es una herramienta de seguimiento y análisis. Las decisiones de inversión son responsabilidad exclusiva del usuario.
+
+---
+
+## 🧠 Arquitectura del Sistema (Brain v2)
+
+Este proyecto utiliza una arquitectura experimental basada en **agentes autónomos** orquestados por un “Brain”.
+
+### Agentes
+- **Quant**: detecta oportunidades (mock / datos simulados)
+- **Compliance**: valida reglas de riesgo y exposición
+- **Trader**: ejecuta la orden (simulada, idempotente)
+- **Monitor**: sigue el estado de la orden y cierra la oportunidad
+
+Cada agente:
+- Corre de forma secuencial
+- Usa su propia sesión de base de datos
+- No comparte estado mutable directo con otros agentes
+
+---
+
+## 🔒 Guardrails (Kill Switch)
+
+El sistema tiene frenos automáticos de seguridad:
+
+- Límite diario de oportunidades procesadas
+- Límite de errores por hora
+- Protección contra loops descontrolados
+
+Si un guardrail se viola:
+- Se genera una alerta crítica
+- El sistema entra en modo **PAUSED**
+
+---
+
+## 📊 Observabilidad
+
+El sistema emite logs estructurados en formato JSON:
+- Heartbeat periódico con métricas
+- Alertas críticas con contexto
+- Eventos de error por agente
+
+Esto permite integrar fácilmente:
+- Dashboards
+- Alertas externas (Telegram / Slack en el futuro)
+
+---
+
+## ⚙️ Modos de Ejecución
+
+Configurables en `backend/config.py`:
+
+- **DESIGN** → una pasada y salida (debug / pruebas)
+- **PAPER** → simulación continua (estado actual)
+- **LIVE_LIMITED / LIVE** → reservados para broker real
+- **PAUSED** → estado de emergencia
+
+⚠️ Actualmente **NO opera con dinero real**.
+
